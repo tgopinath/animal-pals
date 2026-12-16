@@ -3,7 +3,7 @@
 
 const KEY = 'ap.progress.v1';
 const today = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const fresh = () => ({ seen: [], heard: [], correct: 0, bestStreak: 0, days: {}, challengeDays: [] });
+const fresh = () => ({ seen: [], heard: [], correct: 0, bestStreak: 0, days: {}, challengeDays: [], sighted: [], sightPhotos: 0, pets: [], ids: 0 });
 
 export function load(store) {
   const p = { ...fresh(), ...(store.get(KEY, null) || {}) };
@@ -36,6 +36,12 @@ export const BADGES = [
   { id: 'collector', name: 'Collector', how: 'Save 5 animals', test: (p, _t, faves) => faves >= 5 },
   { id: 'challenger', name: 'Challenger', how: 'Finish the daily challenge', test: p => p.challengeDays.length >= 1 },
   { id: 'week-of-wild', name: 'Week of the wild', how: 'Finish the daily challenge on 7 days', test: p => p.challengeDays.length >= 7 },
+  { id: 'first-sighting', name: 'First sighting', how: 'Log an animal you saw', test: p => p.sighted.length >= 1 },
+  { id: 'spotter', name: 'Spotter', how: 'Log 5 different animals you saw', test: p => p.sighted.length >= 5 },
+  { id: 'nature-detective', name: 'Nature detective', how: 'Log 15 different animals you saw', test: p => p.sighted.length >= 15 },
+  { id: 'photographer', name: 'Wildlife photographer', how: 'Log a sighting with your own photo', test: p => p.sightPhotos >= 1 },
+  { id: 'identifier', name: 'Animal detective', how: 'Identify an animal by its sound or a photo', test: p => p.ids >= 1 },
+  { id: 'pet-pal', name: 'Pet pal', how: 'Play all three pet care games', test: p => ['feed', 'dress', 'doctor'].every(g => p.pets.includes(g)) },
 ];
 
 export function earned(p, total, faves) {
@@ -48,6 +54,9 @@ export function record(store, kind, value, { total, faves, beings }) {
   if (kind === 'seen' && value) { if (!p.seen.includes(value)) p.seen.push(value); if (!d.seen.includes(value)) d.seen.push(value); }
   if (kind === 'heard' && value) { if (!p.heard.includes(value)) p.heard.push(value); if (!d.heard.includes(value)) d.heard.push(value); }
   if (kind === 'correct') { p.correct++; d.correct++; p.bestStreak = Math.max(p.bestStreak, value || 0); }
+  if (kind === 'sighting' && value?.name) { const n = value.name.toLowerCase(); if (!p.sighted.includes(n)) p.sighted.push(n); if (value.photo) p.sightPhotos++; }
+  if (kind === 'pet' && value && !p.pets.includes(value)) p.pets.push(value);
+  if (kind === 'identify') p.ids++;
   const t = today();
   if (!p.challengeDays.includes(t) && challengeFor(beings, t).every(c => c.done(p))) p.challengeDays.push(t);
   // keep only the last 30 days of daily counts

@@ -3,6 +3,11 @@
 // Wild recordings, videos, 3D models and "every species" still need the internet.
 
 export const PACK = 'ap-pack-v1';
+// More packs: the Identify models (so sound and photo guessing work offline) and "your area"
+// (the last Species near you list's photos; the list itself is kept in localStorage).
+export const PACK_ID = 'ap-pack-id-v1';
+export const PACK_NEAR = 'ap-pack-near-v1';
+export const PACKS = [PACK, PACK_ID, PACK_NEAR];
 
 export function packFiles(beings, calls, ta, photoMap) {
   const files = [];
@@ -22,8 +27,8 @@ export function packFiles(beings, calls, ta, photoMap) {
 export const packSupported = () => 'caches' in window && 'serviceWorker' in navigator;
 
 /** Downloads the pack. onProgress(done, total). Returns the number of items saved. */
-export async function savePack({ files, photos }, onProgress) {
-  const c = await caches.open(PACK);
+export async function savePack({ files, photos = [] }, onProgress, name = PACK) {
+  const c = await caches.open(name);
   const all = [...files.map(f => ({ url: f, cors: true })), ...photos.map(u => ({ url: u, cors: false }))];
   let done = 0, ok = 0;
   const work = all.slice();
@@ -43,10 +48,13 @@ export async function savePack({ files, photos }, onProgress) {
   return ok;
 }
 
-export async function packCount() {
+export async function packCount(name = PACK) {
   if (!('caches' in window)) return 0;
-  if (!(await caches.has(PACK))) return 0;
-  return (await (await caches.open(PACK)).keys()).length;
+  if (!(await caches.has(name))) return 0;
+  return (await (await caches.open(name)).keys()).length;
 }
 
-export const deletePack = () => caches.delete(PACK);
+export const deletePack = (name = PACK) => caches.delete(name);
+
+/** Photos of a saved "Species near you" list. */
+export const nearFiles = items => ({ files: [], photos: [...new Set((items || []).map(i => i.photo).filter(Boolean))] });

@@ -1,6 +1,7 @@
 {
   "headers": [
-    { "source": "/(sw.js|index.html|app.js|data.js|data-ta.js|videos.js|calls.js|styles.css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(sw.js|index.html|app.js|data.js|data-ta.js|videos.js|calls.js|styles.css|progress.js|offline.js|i18n.js|identify.js|nearby.js|sightings.js|petcare.js)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(models|vendor)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
     { "source": "/manifest.json", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] }
   ]
 }

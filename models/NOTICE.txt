@@ -1,0 +1,13 @@
+Models served from this folder (both Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0):
+
+yamnet/     YAMNet sound classifier by Google, TensorFlow.js version 1 from
+            https://www.kaggle.com/models/google/yamnet (tfJs/tfjs/1). Unchanged.
+            Class names: https://github.com/tensorflow/models/blob/master/research/audioset/yamnet/yamnet_class_map.csv
+mobilenet/  MobileNet v2 (1.0, 224) ImageNet classifier, TensorFlow.js graph model from
+            https://storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224/. Unchanged.
+
+../vendor/tf.min.js             TensorFlow.js 4.22.0 (Apache-2.0)
+../vendor/mobilenet.min.js      @tensorflow-models/mobilenet 2.1.1 (Apache-2.0)
+../vendor/imagenet-classes.js   ImageNet class names taken from @tensorflow-models/mobilenet 2.1.1 (Apache-2.0)
+
+They run in the browser only; no audio or photo is sent anywhere.
