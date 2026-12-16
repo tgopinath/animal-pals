@@ -409,3 +409,25 @@ main { width: 100%; max-width: none; margin: 0 auto; padding: 24px clamp(16px, 3
   .name-choice, .say-opt { height: 54px; } .say-opt { width: 54px; }
   .quiz .feedback .btn { height: 42px; padding: 0 14px; }
 }
+
+/* Daily challenge, badges, offline pack (Saved page) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.me-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 4px 18px 18px; margin-top: 16px; }
+.me-card .section-head { margin: 14px 0 10px; }
+.me-card .muted { color: var(--ink-2); font-size: 14px; margin: 8px 0 12px; }
+.chip-done { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; }
+.chip-done .ico { width: 16px; height: 16px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tasks li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--surface-2); font-weight: 600; }
+.tasks li a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.tasks li small { margin-left: auto; color: var(--ink-2); font-weight: 600; }
+.tasks .tick { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 15px; color: #fff; }
+.tasks li.done .tick { background: var(--accent); border-color: var(--accent); }
+.tasks li.done { color: var(--ink-2); }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.badge { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 14px 10px; border-radius: var(--radius); background: var(--surface-2); opacity: .55; filter: grayscale(1); }
+.badge.got { opacity: 1; filter: none; }
+.badge-ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--warm, #f3b34c); color: #fff; }
+.badge-ico .ico { width: 26px; height: 26px; }
+.badge b { font-size: 15px; }
+.badge small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; }

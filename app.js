@@ -2,6 +2,8 @@ import { BEINGS, CATEGORIES, KINGDOM, GLB_MODELS } from './data.js';
 import { VIDEOS } from './videos.js';
 import { TA } from './data-ta.js';
 import { CALLS } from './calls.js';
+import * as Progress from './progress.js';
+import { packFiles, packSupported, savePack, packCount, deletePack } from './offline.js';
 
 const INAT = 'https://api.inaturalist.org/v1';
 const app = document.getElementById('app');
@@ -290,6 +292,7 @@ async function playBeing(taxonId, btn, noteEl, fallbackSay, { callOnly = false, 
   // Tapping the same button again stops it, even while its recording is still loading.
   if (btn && playingBtn === btn) { stopSound(); return; }
   ac().resume?.(); // unlock audio during the tap, before any waiting
+  track('heard', String(taxonId));
   const call = callOfId(taxonId);
   // First tap: the clear call. Later taps step through wild recordings, then back to the call.
   if (call && (callOnly || soundIdx[taxonId] === undefined)) {
@@ -388,6 +391,12 @@ function toggleFave(item) {
   const list = faves(); const i = list.findIndex(f => f.id === item.id);
   if (i >= 0) list.splice(i, 1); else list.unshift(item);
   store.set('ap.faves', list); return i < 0;
+}
+
+// ---------------------------------------------------------------- badges + daily challenge (progress.js)
+function track(kind, value) {
+  const got = Progress.record(store, kind, value, { total: BEINGS.length, faves: faves().length, beings: BEINGS });
+  if (got.length) setTimeout(() => { toast(`New badge: ${got.join(', ')}`); sfxWin(); }, 700);
 }
 
 // ---------------------------------------------------------------- cards
@@ -673,6 +682,7 @@ function firstSentences(html, n = 2) {
 
 async function viewDetail({ being: b, taxonId }) {
   const id = b?.id ?? taxonId;
+  if (b) track('seen', b.key);
   const back = detailBar(b ? `#/b/${b.key}` : `#/t/${id}`, b);
   app.innerHTML = `${back}<div class="detail"><div class="gallery"><div class="hero"><div class="slides skeleton"></div></div></div>
     <div>${b ? `<h1 class="h-display">${esc(b.name)}</h1>` : '<div class="skeleton" style="height:48px;border-radius:12px;width:70%"></div>'}</div></div>`;
@@ -830,13 +840,51 @@ function open3d(title, m3d) {
 function close3d() { const v = $('#viewer3d'); if (v.hidden) return; v.hidden = true; $('#viewer3dStage').innerHTML = ''; }
 $('#close3d').onclick = () => history.back();
 
+function progressSection() {
+  const p = Progress.load(store), mine = new Set(Progress.earned(p, BEINGS.length, faves().length));
+  const tasks = Progress.challengeFor(BEINGS), allDone = tasks.every(t => t.done(p));
+  return `<section class="me-card">
+      <div class="section-head"><div><span class="eyebrow">Today</span><h2 class="h-section">Daily challenge</h2></div>${allDone ? `<span class="chip-done">${icon('spark')} Done</span>` : ''}</div>
+      <ul class="tasks">${tasks.map(t => `<li class="${t.done(p) ? 'done' : ''}"><span class="tick" aria-hidden="true">${t.done(p) ? '✓' : ''}</span>
+        ${t.key ? `<a href="#/b/${t.key}">${esc(t.label)}</a>` : t.id === 'quiz' ? `<a href="#/game">${esc(t.label)}</a>` : esc(t.label)}
+        ${t.of ? `<small>${t.n(p)} / ${t.of}</small>` : ''}<span class="sr-only">${t.done(p) ? 'done' : 'not done yet'}</span></li>`).join('')}</ul>
+      <p class="muted">Challenge days: ${p.challengeDays.length}</p>
+    </section>
+    <section class="me-card">
+      <div class="section-head"><div><span class="eyebrow">${mine.size} of ${Progress.BADGES.length}</span><h2 class="h-section">Badges</h2></div></div>
+      <div class="badges">${Progress.BADGES.map(b => `<div class="badge ${mine.has(b.id) ? 'got' : ''}"><span class="badge-ico" aria-hidden="true">${icon('spark')}</span><b>${esc(b.name)}</b><small>${esc(b.how)}</small><span class="sr-only">${mine.has(b.id) ? 'earned' : 'not earned yet'}</span></div>`).join('')}</div>
+    </section>
+    ${packSupported() ? `<section class="me-card" id="pack">
+      <div class="section-head"><div><span class="eyebrow">No internet?</span><h2 class="h-section">Offline pack</h2></div></div>
+      <p class="muted" id="packMsg">Save the library’s photos, calls and English and Tamil narration (about 30 MB) to use them with no internet. Wild recordings, videos and 3D still need the internet.</p>
+      <div class="row"><button class="btn" id="packSave">${icon('arrow')} Save for offline</button><button class="btn outline" id="packDel" hidden>Remove</button></div>
+    </section>` : ''}`;
+}
+function wirePack() {
+  const save = $('#packSave'); if (!save) return;
+  const msg = $('#packMsg'), del = $('#packDel');
+  const show = n => { if (n) { msg.textContent = `Saved on this device: ${n} files. The library works offline.`; del.hidden = false; save.lastChild.textContent = ' Update'; } };
+  packCount().then(show);
+  save.onclick = async () => {
+    if (!navigator.onLine) return toast('Connect to the internet to save the pack');
+    save.disabled = true;
+    try { if (!photos?.map) await loadCuratedPhotos(); } catch {}
+    const n = await savePack(packFiles(BEINGS, CALLS, TA, photos?.map), (d, t) => { msg.textContent = `Saving… ${d} of ${t}`; });
+    save.disabled = false; show(n); toast('Offline pack saved');
+  };
+  del.onclick = async () => { await deletePack(); del.hidden = true; save.lastChild.textContent = ' Save for offline'; msg.textContent = 'Offline pack removed.'; };
+}
+
 function viewFaves() {
   const list = faves();
   app.innerHTML = `<div class="page-head"><span class="eyebrow">Your collection</span><h1 class="h-display">Saved</h1></div>
+    ${progressSection()}
+    <div class="section-head"><div><span class="eyebrow">${list.length}</span><h2 class="h-section">Saved animals</h2></div></div>
     ${list.length ? `<div class="grid">${list.map(f => f.key && byKey[f.key] ? beingCard(byKey[f.key]) : `
       <a class="card" href="#/t/${f.id}"><div class="card-img">${imgTag(f.photo, f.name)}</div>
       <div class="card-meta"><div><h3 class="card-name">${esc(f.name)}</h3></div></div></a>`).join('')}</div>`
       : `<div class="empty"><b>Nothing saved yet</b>Tap Save on any species to keep it here.</div>`}`;
+  wirePack();
 }
 
 // ---------------------------------------------------------------- quiz
@@ -860,6 +908,7 @@ function scoreAnswer(mode, missed) {
   sc.played++;
   if (!missed) { sc.stars++; sc.streak = (sc.streak || 0) + 1; } else sc.streak = 0;
   saveScore(mode);
+  if (!missed) track('correct', sc.streak);
   const stats = app.querySelectorAll('.stat b');
   if (stats.length) { stats[0].textContent = sc.stars; stats[1].textContent = sc.streak; }
 }
